@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>絵本バーコード読み取り</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body {
+  font-family: sans-serif;
+  text-align: center;
+  padding: 20px;
+}
+button {
+  font-size: 18px;
+  padding: 12px 20px;
+  margin: 8px;
+}
+#reader {
+  width: 100%;
+  max-width: 400px;
+  margin: 20px auto;
+}
+#result {
+  font-size: 22px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+<body>
+<h2>絵本バーコード読み取り</h2>
+<p>QRコード・バーコードをカメラで読み取ります。</p>
+<div id="reader"></div>
+<p id="result">読み取り待ち</p>
+<button id="start">カメラを起動</button>
+<button id="stop">カメラを停止</button>
+
+<script>
+let scanner = null;
+
+document.getElementById("start").onclick = async () => {
+  if (scanner) return;
+  scanner = new Html5Qrcode("reader");
+  try {
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 250, height: 150 } },
+      async (code) => {
+        document.getElementById("result").textContent =
+          "読み取り結果：" + code;
+        await scanner.stop();
+        scanner = null;
+        if (window.opener) {
+          window.opener.postMessage(
+            { type: "barcode", code: code },
+            "*"
+          );
+        }
+      }
+    );
+  } catch (e) {
+    document.getElementById("result").textContent =
+      "カメラを起動できません。HTTPSとカメラの許可を確認してください。";
+    scanner = null;
+  }
+};
+
+document.getElementById("stop").onclick = async () => {
+  if (scanner) {
+    await scanner.stop();
+    scanner = null;
+    document.getElementById("result").textContent = "停止しました";
+  }
+};
+</script>
+</body>
+</html>
