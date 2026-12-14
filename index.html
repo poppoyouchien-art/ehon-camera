@@ -51,15 +51,27 @@ document.getElementById("start").onclick = async () => {
           "読み取り結果：" + code;
         await scanner.stop();
         scanner = null;
-        if (window.opener) {
-          window.opener.postMessage(
-            { type: "barcode", code: code },
-            "*"
-          );
-        }
+       if (window.opener) {
+  const target = new URLSearchParams(window.location.search).get("target");
+  if (target) {
+    try {
+      const url = new URL(target);
+      if (
+        url.protocol === "https:" &&
+        (url.hostname === "script.google.com" ||
+         url.hostname.endsWith(".googleusercontent.com"))
+      ) {
+        window.opener.postMessage(
+          { type: "barcode", code: code },
+          url.origin
+        );
       }
-    );
-  } catch (e) {
+    } catch (e) {
+      console.log("送信先を確認できません");
+    }
+  }
+}
+     
     document.getElementById("result").textContent =
       "カメラを起動できません。HTTPSとカメラの許可を確認してください。";
     scanner = null;
